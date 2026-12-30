@@ -141,6 +141,20 @@ local function verify(world, label, n, opts)
         hg.names[m.winner], world.sent, world.dropped))
 end
 
+-- 0. FojjiCore's own Texas Hold'em keeps its place in the menu, and ours has a place beside it
+do
+    local world = newWorld(2)
+    local c = client(world, 1)
+    local theirs, ours = c.Games.Get("poker"), c.Games.Get("fojjipoker")
+    check(theirs and theirs.name == "Texas Hold'em", "the built-in poker is still registered")
+    check(ours and ours.name == "Poker", "our poker is registered")
+    check(c.Games.Poker ~= c.PK, "the built-in Games.Poker is left alone")
+    check(ours.isOpen() and not theirs.isOpen(), "only our window is open")
+    local lobby = c.PK._win().lobby
+    lobby.people:Click() -- the drop-down in the name box
+    check(#c.reports == 0, "the name picker opens without errors")
+end
+
 -- 1. heads-up through the lobby
 do
     local world = newWorld(2, true)

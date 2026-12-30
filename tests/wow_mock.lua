@@ -12,7 +12,10 @@
 local Mock = {}
 
 local GAMES = (os.getenv("FOJJI_ADDONS") or "D:/Games/World of Warcraft/_forever_/Interface/AddOns") .. "/"
-local GAMES_FILES = { "Base/Init.lua", "Base/Kit.lua", "Base/Comm.lua", "Games.lua", "GamesUI.lua", "Duel.lua", "Scores.lua" }
+local GAMES_FILES = { "Base/Init.lua", "Base/Kit.lua", "Base/Comm.lua", "Games.lua", "GamesUI.lua", "Polish.lua", "Duel.lua", "Scores.lua", "Deathroll.lua",
+    -- the built-in Texas Hold'em, which this addon has to live beside
+    "Party.lua", "Cards.lua", "Poker.lua", "PokerLink.lua", "PokerUI.lua" }
+local CORE_FILES = { "UIKit.lua" } -- the parts of FojjiCore the games are built on
 local OUR_FILES = { "Eval.lua", "Engine.lua", "Table.lua", "Poker.lua" }
 Mock.GAMES = GAMES
 
@@ -215,6 +218,11 @@ function Mock.World()
         env.FojjiCoreNS = setmetatable({
             Localize = function(fs) return fs end,
             Tr = function(t) return t end,
+            TrText = function(t) return t end,
+            TrAs = function(t) return t end,
+            LocalFont = function(path) return path end,
+            Guard = function(fn) return fn end,
+            NewMessageInbox = function() return noop end,
             ChatPrefix = function() return "FC: " end,
             Report = function(err) table.insert(client.reports, tostring(err)) end,
         }, { __index = function() return nil end })
@@ -224,6 +232,7 @@ function Mock.World()
             setfenv(chunk, env)
             chunk(addon, ns)
         end
+        for _, f in ipairs(CORE_FILES) do load(GAMES .. "FojjiCore/" .. f, "FojjiCore", env.FojjiCoreNS) end
         for _, f in ipairs(GAMES_FILES) do load(GAMES .. "FojjiCore_Games/" .. f, "FojjiCore_Games", {}) end
         local FDJ = env.FojjiCoreNS.GamesBase
         client.FDJ = FDJ
@@ -250,7 +259,7 @@ function Mock.World()
         client.ns = {}
         for _, f in ipairs(OUR_FILES) do load("FojjiCore_Poker/" .. f, "FojjiCore_Poker", client.ns) end
         client.Games = env.FojjiCoreNS.Games
-        client.PK = client.Games.Poker
+        client.PK = client.ns.PK
         FDJ:Emit("PLAYER_LOGIN")
         table.insert(world.clients, client)
 

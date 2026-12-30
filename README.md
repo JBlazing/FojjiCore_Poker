@@ -14,7 +14,7 @@ The host opens a table and chooses the variant, the starting stack (50, 100 or 2
 
 ## Playing
 
-- Open the games menu and pick **Poker**, or type `/fc poker` (also `/fc holdem` or `/fc plo`). `/fc poker <name>` opens a table and invites them.
+- Open the games menu and pick **Poker**, or type `/fc plo`. `/fc plo <name>` opens a table and invites them. (`/fc poker` opens FojjiCore's own Texas Hold'em if your version has it.)
 - **The lobby.** Click **Open a table**, then invite people by name, from the Party / Raid / Guild / Recent lists, or everyone in your group at once with **Invite group**. Each invited player gets a toast and a line in chat, and can join from the toast or from the Poker window. Everyone at the table sees who is sitting. The host can still change the game while waiting. **Start** lights up once a second player sits down, and seats are drawn at random when the host starts.
 - **At the table.** The button moves round the table each hand. The two players after it post the blinds, and the player after the big blind acts first. Heads-up, the button posts the small blind. Side pots are split properly when players are all-in for different amounts.
 - **The clock.** Each decision has a 24-second shot clock, shown as a bar and a countdown on the plate of whoever is to act. Everyone also has a 2-minute time bank for the whole game. With **Auto time bank** on (the default, in the action bar), the bank starts by itself when the 24 seconds run out. With it off, the bank only starts if you click **Use time bank**. Run out of time and you check, or fold if there's a bet to call. If a player runs out of time twice in a row, the host gets a **Remove** button for them.

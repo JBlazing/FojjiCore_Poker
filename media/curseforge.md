@@ -20,9 +20,9 @@ Open a table, invite people from your group or guild, and play **No-Limit Hold'e
 
 ## How to play
 
-1. Open the FojjiCore games menu and pick **Poker**, or type `/fc poker` (also `/fc holdem` or `/fc plo`).
+1. Open the FojjiCore games menu and pick **Poker**, or type `/fc plo`. (`/fc poker` opens FojjiCore's own Texas Hold'em if your version has it.)
 2. Choose the game, stack and blinds, and click **Open a table**.
-3. Invite your friends (or use `/fc poker <name>`). They get a toast to join.
+3. Invite your friends (or use `/fc plo <name>`). They get a toast to join.
 4. Once 2 to 9 players are sitting, click **Start**.
 
 ## Requirements

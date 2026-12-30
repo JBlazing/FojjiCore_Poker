@@ -10,11 +10,11 @@ local ADDON, ns = ...
 local Addon = FojjiCoreNS
 local Games = Addon and Addon.Games
 if not (Games and Games.Register and Games.Window and Games.HeaderTools and Games.ResultCard
-    and Games.PeopleRow and Games.Dress and ns.Table) then
+    and (Games.NamePicker or Games.PeopleRow) and Games.Dress and ns.Table) then
     local f = CreateFrame("Frame")
     f:RegisterEvent("PLAYER_LOGIN")
     f:SetScript("OnEvent", function()
-        DEFAULT_CHAT_FRAME:AddMessage("|cff66b3ffFojjiCore|r Poker needs FojjiCore Games 4.0.52 or newer, so it is switched off.")
+        DEFAULT_CHAT_FRAME:AddMessage("|cff66b3ffFojjiCore|r Poker doesn't work with this version of FojjiCore Games (it needs 4.0.52 or newer), so it is switched off. If FojjiCore is up to date, look for a Poker update.")
     end)
     return
 end
@@ -24,10 +24,14 @@ local Engine, Eval, T = ns.Engine, ns.Eval, ns.Table
 local floor, min, max, cos, sin, rad = math.floor, math.min, math.max, math.cos, math.sin, math.rad
 
 local PK = {}
-Games.Poker = PK
 ns.PK = PK
+-- Newer FojjiCore Games has a Texas Hold'em of its own, which owns Games.Poker, the key "poker" and
+-- /fc poker. Leave those alone and sit beside it in the menu; ours is then /fc plo.
+local builtIn = Games.Poker ~= nil or (Games.Get and Games.Get("poker") ~= nil)
+if not builtIn then Games.Poker = PK end
 
-local KEY = "poker"
+local KEY = builtIn and "fojjipoker" or "poker"
+local COMMAND = builtIn and "/fc plo" or "/fc poker"
 local LABEL = "Poker"
 local TEX = "Interface\\AddOns\\FojjiCore\\textures\\UI\\"
 local MEDIA = Games.Media
@@ -38,6 +42,7 @@ local commas = Games.Commas or function(n) return tostring(n) end
 
 Games.Themes[KEY] = { accent = { 0.38, 0.86, 0.56 }, head = { 0.02, 0.08, 0.05 } }
 local snd = Games.Sound(KEY)
+local WIN_SOUND = Games.NamePicker and "arc-victory" or "deathroll-win" -- renamed in newer versions
 
 local HELP = {
     "Poker for 2 to 9 friends, for play chips.",
@@ -277,9 +282,9 @@ local function afterChange(why, text)
         local won = r and r.won and (r.won[g.me] or 0) > 0
         if live and r and r.showdown and r.runFrom then
             -- an all-in before the river: play the board out, and only cheer at the end
-            startRun(m.last, function() if won then snd.Play("deathroll-win") end end)
+            startRun(m.last, function() if won then snd.Play(WIN_SOUND) end end)
         elseif live and won then
-            snd.Play("deathroll-win")
+            snd.Play(WIN_SOUND)
         end
     end
     drive()
@@ -287,7 +292,7 @@ local function afterChange(why, text)
         local akey = g.id .. ":" .. tostring(Engine.TurnKey(m))
         if alerted ~= akey and not (win and win:IsShown()) then
             alerted = akey
-            FDJ.Print(("Poker: your turn (hand %d). Type /fc poker."):format(m.hand.n))
+            FDJ.Print(("Poker: your turn (hand %d). Type %s."):format(m.hand.n, COMMAND))
         end
     end
     if win and win:IsShown() then paint() end
@@ -352,7 +357,7 @@ local function showInvite(o)
 end
 T.cb.onInvite = function(o)
     o.text = ("%s invites you to a table of |cffffd100Poker|r (%s)."):format(paintName(o.host), Engine.Describe(o.opts))
-    FDJ.Print(o.text .. " Type |cffffd100/fc poker|r to answer.")
+    FDJ.Print(o.text .. " Type |cffffd100" .. COMMAND .. "|r to answer.")
     if win and win:IsShown() then paint() end
     if Games.Fighting() then Games.AfterCombat(function() showInvite(o) end) return end
     showInvite(o)
@@ -672,8 +677,14 @@ local function buildLobby(f)
     lobby.invite:SetPoint("LEFT", lobby.name, "RIGHT", 8, 0)
     lobby.group = Kit.Button(card, "Invite group", 124, 26, function() PK.InviteGroup() end)
     lobby.group:SetPoint("TOPRIGHT", -16, -326)
-    lobby.people = Games.PeopleRow(card, function(n) lobby.name:SetText(n or "") end, function() return db().recent end)
-    lobby.people:SetPoint("TOPLEFT", 16, -360)
+    local function pick(n) lobby.name:SetText(n or "") end
+    local function recent() return db().recent end
+    if Games.NamePicker then -- a drop-down inside the name box
+        lobby.people = Games.NamePicker(lobby.name, pick, nil, recent)
+    else -- FojjiCore Games before NamePicker: a row of buttons under it
+        lobby.people = Games.PeopleRow(card, pick, recent)
+        lobby.people:SetPoint("TOPLEFT", 16, -360)
+    end
     lobby.note = Kit.Text(card, 11, SOFT)
     lobby.note:SetPoint("TOPLEFT", 16, -392)
     lobby.note:SetWidth(CW - 110)
@@ -967,7 +978,7 @@ function PK.PaintRaise()
 end
 
 local function build()
-    local f = Kit.Window("FojjiCorePoker", LABEL, W, H)
+    local f = Kit.Window(builtIn and "FojjiCorePokerTable" or "FojjiCorePoker", LABEL, W, H) -- the built-in game has the short name
     Games.Dress(f, KEY)
     f:SetFrameStrata("DIALOG")
     win = f
@@ -980,7 +991,7 @@ local function build()
     t:SetHeight(TH - 4)
     local felt = t:CreateTexture(nil, "BACKGROUND")
     felt:SetAllPoints()
-    felt:SetTexture(MEDIA .. "sol-felt")
+    felt:SetTexture(MEDIA .. (Games.NamePicker and "sol-emerald" or "sol-felt")) -- renamed in newer versions
     felt:SetTexCoord(0, 1, 0.12, 0.88)
     Kit.Edge(t, { 0, 0, 0 }, 0.6)
     f.felt = t
@@ -1532,8 +1543,8 @@ Games.Register({
     key = KEY, name = LABEL, category = "party", order = 40, players = "2-9",
     desc = "No-Limit Hold'em or Pot-Limit Omaha for 2 to 9 friends.",
     icon = "Interface\\Icons\\INV_Misc_Coin_02", draw = drawTile, theme = KEY,
-    slash = { "poker", "holdem", "plo" },
-    -- /fc poker opens the window; /fc poker <name> invites them to your table
+    slash = builtIn and { "plo" } or { "poker", "holdem", "plo" },
+    -- the command opens the window; followed by a name, it invites them to your table
     open = function(arg)
         PK.Show()
         arg = trim(arg)
